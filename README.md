@@ -79,8 +79,8 @@
 
 ### 下载安装包
 前往本仓库的 **[Releases](https://github.com/UPLUSX/3D-Print-Monitor/releases)** 页面下载（二进制不提交进 git）：
-- Windows：`3D打印监控-Setup-<版本>.exe`（自包含 .NET 8 运行时，Windows 10 1607+ x64）
-- Android：`PrintMonitor-release-signed.apk`（Android 8.0+，`minSdk 26`）
+- Windows：`3D-Print-Monitor-Setup-<版本>.exe`（仓库本地构建产物名为 `3D打印监控-Setup-<版本>.exe`；自包含 .NET 8 运行时，Windows 10 1607+ x64，未签名）
+- Android：`PrintMonitor-release-signed.apk`（Android 8.0+，`minSdk 26`，发布密钥签名）
 
 ### 从源码构建 Windows 版
 需要 [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) 与 Windows 10/11 x64。

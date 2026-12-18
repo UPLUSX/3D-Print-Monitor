@@ -78,7 +78,7 @@
 ## 快速开始
 
 ### 下载安装包
-前往本仓库的 **Releases** 页面下载（二进制不提交进 git）：
+前往本仓库的 **[Releases](https://github.com/UPLUSX/3D-Print-Monitor/releases)** 页面下载（二进制不提交进 git）：
 - Windows：`3D打印监控-Setup-<版本>.exe`（自包含 .NET 8 运行时，Windows 10 1607+ x64）
 - Android：`PrintMonitor-release-signed.apk`（Android 8.0+，`minSdk 26`）
 
@@ -120,7 +120,7 @@ $env:PM_KEYSTORE_PASSWORD = "<keystore 密码>"
 
 签名配置见 `android/app/build.gradle.kts`：仅在设置了 `PM_KEYSTORE_PATH` / `PM_KEYSTORE_PASSWORD` 时启用，alias 默认 `printmonitor`。**请妥善保管自己的 keystore 与密码**，丢失后将无法覆盖升级已安装的版本。
 
-> 已知问题：当前工程使用 AGP 8.7.3，在较新的 Gradle / JDK 组合下 `lintVital*` 任务可能因 Lint 工具链不兼容而失败。`sign-release.ps1` 默认直接 `assembleRelease`；若遇到 Lint 失败，可临时加 `-x lintVitalAnalyzeRelease -x lintVitalRelease -x lintVitalReportRelease -x lintRelease`，升级 AGP 后请恢复 Lint 检查。
+> 已知问题：当前工程使用 AGP 8.7.3，在较新的 Gradle / JDK 组合下 `lintVital*` 任务可能因 Lint 工具链不兼容而失败。`sign-release.ps1` 已默认对 release 构建跳过这些 Lint 任务（`-x lintVitalAnalyzeRelease -x lintVitalRelease -x lintVitalReportRelease -x lintRelease`）；升级 AGP 后建议移除这些排除项、恢复 Lint 检查。
 
 ### 运行单元测试
 ```powershell

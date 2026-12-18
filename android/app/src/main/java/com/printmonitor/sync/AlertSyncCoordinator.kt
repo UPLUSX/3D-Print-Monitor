@@ -346,6 +346,23 @@ class AlertSyncCoordinator(
         notifier.stopAllAlerts()
     }
 
+    /**
+     * PC 同步模式：设备从其他状态进入 Finished（任务完成）时由 [PcSyncManager] 调用。
+     * PC 的同步警报只含离线/失败/取消/恢复，完成提醒由手机端按状态边沿在本地触发；
+     * 复用通知/提示音策略（sound_repeat），不写入 PC 警报列表、不参与已读同步。
+     */
+    suspend fun notifyTaskFinished(device: DeviceDto) {
+        try {
+            notifier.showCompletion(device)
+            val name = device.displayName?.takeIf { it.isNotBlank() }
+                ?: device.host?.takeIf { it.isNotBlank() }
+                ?: device.id
+            onLog("检测到任务完成：$name。")
+        } catch (_: Exception) {
+            onLog("播放任务完成提示失败。")
+        }
+    }
+
     // ———————————————————————— 内部 ————————————————————————
 
     private suspend fun notifyNewAlert(alert: AlertDto) {

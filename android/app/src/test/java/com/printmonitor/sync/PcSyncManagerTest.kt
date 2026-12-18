@@ -547,6 +547,54 @@ class PcSyncManagerTest {
     }
 
     @Test
+    fun `PC模式下设备进入Finished触发完成提醒_首次或重复Finished不提醒`() = runTest {
+        val h = Harness(backgroundScope)
+        // 首次快照就是 Finished：视为打开 App 时已处于完成状态，不误响。
+        pairOnline(h, devices = listOf(device.copy(state = "Finished")))
+        assertTrue(h.notifier.completions.isEmpty())
+
+        val call = h.api.connectCalls.single()
+        call.event(PcWsEvent.DeviceState(device.copy(state = "Printing")))
+        runCurrent()
+        assertTrue(h.notifier.completions.isEmpty())
+
+        // Printing → Finished：触发一次完成提醒。
+        call.event(PcWsEvent.DeviceState(device.copy(state = "Finished", progressPercent = 100.0)))
+        runCurrent()
+        assertEquals(listOf(device.id), h.notifier.completions.map { it.id })
+
+        // 同一 Finished 状态重复推送不重复响铃。
+        call.event(PcWsEvent.DeviceState(device.copy(state = "Finished", progressPercent = 100.0)))
+        runCurrent()
+        assertEquals(1, h.notifier.completions.size)
+
+        h.manager.stop()
+    }
+
+    @Test
+    fun `重连快照中设备从Printing变Finished也触发完成提醒`() = runTest {
+        val h = Harness(backgroundScope)
+        pairOnline(h)
+        val call = h.api.connectCalls.single()
+
+        call.event(
+            PcWsEvent.Snapshot(
+                SnapshotDto(
+                    protocolVersion = 1,
+                    generatedAt = "2026-12-15T12:00:10Z",
+                    devices = listOf(device.copy(state = "Finished", progressPercent = 100.0)),
+                )
+            )
+        )
+        runCurrent()
+
+        assertEquals(1, h.notifier.completions.size)
+        assertEquals(device.id, h.notifier.completions.single().id)
+
+        h.manager.stop()
+    }
+
+    @Test
     fun `主动断开电脑_清令牌切回直连`() = runTest {
         val h = Harness(backgroundScope)
         pairOnline(h)

@@ -67,6 +67,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.printmonitor.R
 import com.printmonitor.sync.PcConnectionState
 import com.printmonitor.sync.PcSyncState
+import com.printmonitor.ui.background.BackgroundStatus
 import com.printmonitor.ui.components.MonitorCard
 import com.printmonitor.ui.components.SectionHeader
 import com.printmonitor.ui.components.notificationsGranted
@@ -100,6 +101,8 @@ fun SettingsScreen(
     onSoundRepeatChange: (SoundRepeatMode) -> Unit,
     onRunAtStartupChange: (Boolean) -> Unit,
     onSendTestAlert: () -> Unit,
+    backgroundStatus: BackgroundStatus,
+    onOpenBackgroundGuide: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -180,6 +183,39 @@ fun SettingsScreen(
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        // ============ 后台常驻 ============
+        SectionHeader(title = stringResource(R.string.settings_background_title))
+        MonitorCard {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(
+                            if (backgroundStatus.isReady) {
+                                R.string.settings_background_hint_ready
+                            } else {
+                                R.string.settings_background_hint_not_ready
+                            }
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (backgroundStatus.isReady) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            extended.warning
+                        },
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                FilledTonalButton(onClick = onOpenBackgroundGuide) {
+                    Text(stringResource(R.string.settings_background_open))
+                }
+            }
+        }
+
         // ============ 局域网同步（§2 配对 / §9 模式） ============
         SectionHeader(title = stringResource(R.string.settings_sync))
         MonitorCard {
@@ -641,5 +677,4 @@ private fun SettingSwitchRow(
         ),
     )
 }
-
 

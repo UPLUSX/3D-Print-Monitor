@@ -168,6 +168,7 @@ class FakePcSyncApi : PcSyncApi {
 /** 假 PC 警报通知器：记录通知 / 停止 / 全停，并支持模拟「通知知道了」。 */
 class FakeSyncAlertNotifier : SyncAlertNotifier {
     val shown = CopyOnWriteArrayList<AlertDto>()
+    val completions = CopyOnWriteArrayList<DeviceDto>()
     val stopped = CopyOnWriteArrayList<String>()
     val stopAllCount = AtomicInteger(0)
 
@@ -176,6 +177,10 @@ class FakeSyncAlertNotifier : SyncAlertNotifier {
 
     override suspend fun showAlert(alert: AlertDto) {
         shown.add(alert)
+    }
+
+    override suspend fun showCompletion(device: DeviceDto) {
+        completions.add(device)
     }
 
     override fun stopAlert(alertId: String) {

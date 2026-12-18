@@ -10,6 +10,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- 后台常驻引导：请求忽略电池优化、播放提示音时短时唤醒 -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
         android:name=".PrintMonitorApp"
@@ -33,6 +36,7 @@
         <service
             android:name=".monitor.MonitorService"
             android:exported="false"
+            android:stopWithTask="false"
             android:foregroundServiceType="dataSync" />
 
         <!-- 开机自启：仅在用户设置开启时才真正拉起 MonitorService（逻辑在 BootCompletedReceiver 内判断） -->

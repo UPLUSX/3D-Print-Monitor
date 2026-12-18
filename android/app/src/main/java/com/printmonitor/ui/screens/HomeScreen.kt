@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -35,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.printmonitor.R
+import com.printmonitor.ui.background.BackgroundStatus
 import com.printmonitor.ui.components.DeviceCard
 import com.printmonitor.ui.components.LogPanel
 import com.printmonitor.ui.components.MonitorCard
@@ -59,6 +61,8 @@ fun HomeScreen(
     onClearLogs: () -> Unit,
     onRenameDevice: (DeviceUiModel) -> Unit,
     onDeleteDevice: (DeviceUiModel) -> Unit,
+    backgroundStatus: BackgroundStatus,
+    onOpenBackgroundGuide: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -66,6 +70,12 @@ fun HomeScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (!backgroundStatus.isReady) {
+            item(key = "bg_banner") {
+                BackgroundKeepAliveBanner(onOpen = onOpenBackgroundGuide)
+            }
+        }
+
         item(key = "overall") {
             OverallStatusCard(state = state, onOpenAlerts = onOpenAlerts)
         }
@@ -94,6 +104,55 @@ fun HomeScreen(
 
         item(key = "log") {
             LogPanel(logs = state.logs, onClear = onClearLogs)
+        }
+    }
+}
+
+/** 后台常驻未就绪提示横幅：点击打开引导（通知权限 / 电池优化 / 自启动 / 监控服务）。 */
+@Composable
+private fun BackgroundKeepAliveBanner(onOpen: () -> Unit) {
+    val extended = LocalMonitorColors.current
+    val openLabel = stringResource(R.string.home_bg_banner_action)
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClickLabel = openLabel, role = Role.Button, onClick = onOpen),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = extended.warningContainer,
+            contentColor = extended.onWarningContainer,
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Warning,
+                contentDescription = null,
+                modifier = Modifier.size(22.dp),
+            )
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.home_bg_banner_title),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.home_bg_banner_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = openLabel,
+                style = MaterialTheme.typography.labelLarge,
+            )
         }
     }
 }

@@ -24,6 +24,8 @@ object AppSettingsKeys {
     const val SOUND_ENABLED = "sound_enabled"
     const val SOUND_REPEAT = "sound_repeat"
     const val RUN_AT_STARTUP = "run_at_startup"
+    /** 首次「后台常驻」引导是否已被用户关闭（仅本机引导状态，不影响功能）。 */
+    const val BG_GUIDE_DISMISSED = "bg_guide_dismissed"
 
     const val THEME_SYSTEM = "system"
     const val THEME_LIGHT = "light"

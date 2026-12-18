@@ -5,16 +5,24 @@ package com.printmonitor.monitor
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import com.printmonitor.MainActivity
 import com.printmonitor.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -42,7 +50,17 @@ class MonitorService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForeground(FOREGROUND_ID, buildForegroundNotification())
+        ServiceCompat.startForeground(
+            this,
+            FOREGROUND_ID,
+            buildForegroundNotification(),
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            } else {
+                0
+            },
+        )
+        _runningState.value = true
 
         if (startJob?.isActive != true) {
             startJob = scope.launch {
@@ -54,7 +72,21 @@ class MonitorService : Service() {
         return START_STICKY
     }
 
+    /**
+     * 用户从最近任务列表划掉应用时：前台服务默认继续运行（manifest stopWithTask=false）。
+     * 这里再请求一次启动，确保被系统短暂回收后仍能恢复监控（受各厂商后台策略影响）。
+     */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        try {
+            ContextCompat.startForegroundService(this, Intent(this, MonitorService::class.java))
+        } catch (_: Throwable) {
+            // 系统限制后台启动时忽略，用户下次打开 App 会重新拉起。
+        }
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
+        _runningState.value = false
         startJob?.cancel()
         startJob = null
 
@@ -82,12 +114,31 @@ class MonitorService : Service() {
         NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle("打印监控")
-            .setContentText("正在监控打印任务")
+            .setContentText("后台常驻运行中，正在监控打印任务")
+            .setContentIntent(contentPendingIntent())
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .build()
 
-    private companion object {
+    private fun contentPendingIntent(): PendingIntent {
+        val intent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        return PendingIntent.getActivity(
+            this,
+            0,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    companion object {
         const val CHANNEL_ID = "print_monitor_service"
         const val FOREGROUND_ID = 1001
+
+        /** 监控前台服务是否在运行（进程内状态，供「后台常驻」引导界面实时显示）。 */
+        private val _runningState = MutableStateFlow(false)
+        val runningState: StateFlow<Boolean> = _runningState.asStateFlow()
     }
 }

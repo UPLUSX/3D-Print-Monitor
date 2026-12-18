@@ -12,6 +12,12 @@ interface SyncAlertNotifier {
     /** 新警报：发系统通知（按当前声音设置选渠道）并按 sound_repeat 播放提示音。 */
     suspend fun showAlert(alert: AlertDto)
 
+    /**
+     * PC 同步模式下的任务完成提示（设备状态边沿 → Finished）。
+     * 与 [showAlert] 共用通知与提示音策略，但只是本地提醒、不属于 PC 警报列表。
+     */
+    suspend fun showCompletion(device: DeviceDto)
+
     /** 停止该警报的循环提示音并取消通知（任一端确认 / PC 广播 alert.acked 时调用）。 */
     fun stopAlert(alertId: String)
 

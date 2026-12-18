@@ -461,6 +461,9 @@ class PcSyncManager(
             // 2) 访问码只写 KeystoreCredentialStore（deviceId 为键），绝不写日志/状态。
             applyAccessCodes(snapshot.accessCodes)
 
+            // 记录快照前的设备状态，用于检测断线/重连期间发生的任务完成。
+            val previousById = _state.value.devices.associateBy { it.id.uppercase() }
+
             // 3) 状态 → PC 在线
             _state.update {
                 it.copy(
@@ -477,6 +480,11 @@ class PcSyncManager(
             // 4) 警报对账 + §5 离线已读补交
             alertCoordinator.onSnapshot(snapshot)
             alertCoordinator.flushPending()
+
+            // 5) 任务完成提醒：PC 警报只含离线/失败/取消，Finished 由手机端按状态边沿触发。
+            for (device in snapshot.devices) {
+                maybeNotifyFinished(previousById[device.id.uppercase()], device)
+            }
         }
     }
 
@@ -559,6 +567,7 @@ class PcSyncManager(
             is PcWsEvent.DeviceState -> {
                 val device = event.device
                 if (device.id.isNotBlank()) {
+                    val previous = _state.value.devices.firstOrNull { it.id.equals(device.id, ignoreCase = true) }
                     _state.update { current ->
                         val index = current.devices.indexOfFirst { it.id.equals(device.id, ignoreCase = true) }
                         val next = if (index >= 0) {
@@ -568,6 +577,7 @@ class PcSyncManager(
                         }
                         current.copy(devices = next)
                     }
+                    maybeNotifyFinished(previous, device)
                 }
             }
 
@@ -607,6 +617,23 @@ class PcSyncManager(
         } catch (e: Exception) {
             log("从本地设备清单移除设备失败（${e.javaClass.simpleName}）。")
         }
+    }
+
+    /**
+     * 设备状态边沿检测：从非 Finished/Unknown 的其他状态进入 Finished 时触发一次完成提醒。
+     * 首次见到设备（previous == null）或重复 Finished 快照不提醒，避免打开 App/重连时误响。
+     */
+    private suspend fun maybeNotifyFinished(previous: DeviceDto?, next: DeviceDto) {
+        if (previous == null) return
+        if (!next.state.equals(STATE_FINISHED, ignoreCase = true)) return
+        val prev = previous.state
+        if (prev.isBlank() ||
+            prev.equals(STATE_FINISHED, ignoreCase = true) ||
+            prev.equals(STATE_UNKNOWN, ignoreCase = true)
+        ) {
+            return
+        }
+        alertCoordinator.notifyTaskFinished(next)
     }
 
     // ———————————————————————— 令牌撤销 / 版本过高 ————————————————————————
@@ -766,5 +793,7 @@ class PcSyncManager(
     companion object {
         const val TOKEN_REVOKED_MESSAGE = "配对已失效，请在电脑端重新允许配对。"
         private val HOST_REGEX = Regex("^[A-Za-z0-9._-]+$")
+        private const val STATE_FINISHED = "Finished"
+        private const val STATE_UNKNOWN = "Unknown"
     }
 }

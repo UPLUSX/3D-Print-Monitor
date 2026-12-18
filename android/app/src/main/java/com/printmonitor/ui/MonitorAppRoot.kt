@@ -40,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -50,7 +51,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -60,6 +64,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.printmonitor.R
+import com.printmonitor.monitor.MonitorService
+import com.printmonitor.ui.background.BackgroundGuideDialog
+import com.printmonitor.ui.background.BackgroundKeeper
 import com.printmonitor.ui.components.DeleteDeviceDialog
 import com.printmonitor.ui.components.RenameDeviceDialog
 import com.printmonitor.ui.components.TestAlertDialog
@@ -111,6 +118,43 @@ fun MonitorAppRoot(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    // ---- 后台常驻状态与引导 ----
+    var bgStatus by remember { mutableStateOf(BackgroundKeeper.status(context)) }
+    var showBgGuide by rememberSaveable { mutableStateOf(false) }
+    var bgPermissionRequested by rememberSaveable { mutableStateOf(false) }
+    val serviceRunning by MonitorService.runningState.collectAsStateWithLifecycle()
+    val bgPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        bgPermissionRequested = !granted
+        bgStatus = BackgroundKeeper.status(context)
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                bgStatus = BackgroundKeeper.status(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(serviceRunning) {
+        bgStatus = BackgroundKeeper.status(context)
+    }
+    // 首次启动（或尚未关闭引导）且后台常驻未就绪时，自动弹出引导；关闭后不再每次启动打扰（主页保留提醒横幅）。
+    LaunchedEffect(Unit) {
+        bgStatus = BackgroundKeeper.status(context)
+        if (!BackgroundKeeper.isGuideDismissed(context) && !bgStatus.isReady) {
+            showBgGuide = true
+        }
+    }
+    val dismissBgGuide: () -> Unit = {
+        showBgGuide = false
+        BackgroundKeeper.markGuideDismissed(context)
+        bgStatus = BackgroundKeeper.status(context)
+    }
 
     var renameTarget by remember { mutableStateOf<DeviceUiModel?>(null) }
     var deleteTarget by remember { mutableStateOf<DeviceUiModel?>(null) }
@@ -197,9 +241,11 @@ fun MonitorAppRoot(
                     onOpenAlerts = { navController.navigate(Routes.ALERTS) { launchSingleTop = true } },
                     onClearLogs = monitorViewModel::clearLogs,
                     onRenameDevice = { renameTarget = it },
-                    onDeleteDevice = { deleteTarget = it },
-                    modifier = Modifier.fillMaxSize(),
-                )
+                onDeleteDevice = { deleteTarget = it },
+                backgroundStatus = bgStatus,
+                onOpenBackgroundGuide = { showBgGuide = true },
+                modifier = Modifier.fillMaxSize(),
+            )
             }
 
             composable(Routes.ALERTS) {
@@ -228,6 +274,8 @@ fun MonitorAppRoot(
                     onSoundRepeatChange = settingsViewModel::setSoundRepeat,
                     onRunAtStartupChange = settingsViewModel::setRunAtStartup,
                     onSendTestAlert = monitorViewModel::sendTestAlert,
+                    backgroundStatus = bgStatus,
+                    onOpenBackgroundGuide = { showBgGuide = true },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -331,6 +379,26 @@ fun MonitorAppRoot(
         TestAlertDialog(
             alert = alert,
             onDismiss = monitorViewModel::dismissTestAlert,
+        )
+    }
+
+    if (showBgGuide) {
+        BackgroundGuideDialog(
+            status = bgStatus,
+            permissionRequested = bgPermissionRequested,
+            onAllowNotifications = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    bgPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            },
+            onOpenNotificationSettings = { BackgroundKeeper.openNotificationSettings(context) },
+            onOpenBatteryOptimization = { BackgroundKeeper.openIgnoreBatteryOptimization(context) },
+            onOpenAutostartSettings = { BackgroundKeeper.openAutostartSettings(context) },
+            onStartMonitorService = {
+                BackgroundKeeper.startMonitorService(context)
+                bgStatus = BackgroundKeeper.status(context)
+            },
+            onDismiss = dismissBgGuide,
         )
     }
 }

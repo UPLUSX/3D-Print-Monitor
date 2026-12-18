@@ -296,4 +296,35 @@
     <string name="add_row_credential_hint_pc">PC 在线：可留空，访问码将从电脑快照同步</string>
     <string name="add_manual_access_code_hint_pc">PC 在线时可不填；访问码将从电脑快照写入加密存储</string>
     <string name="add_manual_test_pc_skip">PC 在线时无需测试直连，添加后由电脑同步访问码。</string>
+
+    <!-- 后台常驻引导 -->
+    <string name="settings_background_title">后台常驻</string>
+    <string name="settings_background_hint_ready">已就绪：通知、电池优化与监控服务均已开启</string>
+    <string name="settings_background_hint_not_ready">尚未完成设置，锁屏或切到后台后可能收不到任务完成提醒</string>
+    <string name="settings_background_open">查看引导</string>
+    <string name="home_bg_banner_title">后台常驻未完成设置</string>
+    <string name="home_bg_banner_desc">锁屏或切到后台后可能收不到任务完成提醒，点此开启后台常驻</string>
+    <string name="home_bg_banner_action">去设置</string>
+    <string name="bg_guide_title">开启后台常驻</string>
+    <string name="bg_guide_intro">手机系统会在后台限制应用：如果未开启后台常驻，任务完成或设备异常时可能无法及时响铃提醒，直到重新打开 App 才弹出通知。请按以下步骤设置：</string>
+    <string name="bg_guide_step_notif_title">允许通知</string>
+    <string name="bg_guide_step_notif_desc">在通知栏显示任务完成/异常提醒。即使通知被关闭，应用仍会自行响铃。</string>
+    <string name="bg_guide_step_battery_title">忽略电池优化</string>
+    <string name="bg_guide_step_battery_desc">防止系统在锁屏或省电模式下冻结、清理监控服务。系统弹窗请选择「允许」。</string>
+    <string name="bg_guide_step_autostart_title">允许自启动与后台运行</string>
+    <string name="bg_guide_step_autostart_desc">在小米/华为/OPPO/vivo 等系统的自启动或后台管理中允许本应用；在多任务界面可下拉锁定本应用。</string>
+    <string name="bg_guide_step_service_title">保持监控服务运行</string>
+    <string name="bg_guide_step_service_desc">监控服务在前台运行时，才能在后台持续连接打印机并提醒。</string>
+    <string name="bg_guide_audio_hint">提示音使用闹钟音量播放；若仍无声，请检查系统闹钟音量与勿扰模式。</string>
+    <string name="bg_guide_status_on">已开启</string>
+    <string name="bg_guide_status_off">未开启</string>
+    <string name="bg_guide_status_running">运行中</string>
+    <string name="bg_guide_status_stopped">未运行</string>
+    <string name="bg_guide_action_notif">允许通知</string>
+    <string name="bg_guide_action_notif_settings">去通知设置</string>
+    <string name="bg_guide_action_battery">去开启</string>
+    <string name="bg_guide_action_autostart">去设置</string>
+    <string name="bg_guide_action_start">启动监控</string>
+    <string name="bg_guide_done">完成</string>
+    <string name="bg_guide_later">稍后再说</string>
 </resources>

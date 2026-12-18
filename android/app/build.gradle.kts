@@ -13,8 +13,8 @@ android {
         applicationId = "com.printmonitor"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.2"
     }
 
     // 正式签名：密钥库路径与密码由环境变量 PM_KEYSTORE_PATH / PM_KEYSTORE_PASSWORD 提供

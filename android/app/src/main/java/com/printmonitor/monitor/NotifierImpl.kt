@@ -16,8 +16,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.media.AudioAttributes
 import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -26,6 +29,7 @@ import com.printmonitor.model.Notification
 import com.printmonitor.model.NotificationKind
 import com.printmonitor.model.Notifier
 import com.printmonitor.sync.AlertDto
+import com.printmonitor.sync.DeviceDto
 import com.printmonitor.sync.SyncAlertNotifier
 import com.printmonitor.sync.SyncProtocol
 import com.printmonitor.ui.settings.SettingsPrefs
@@ -35,6 +39,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 
@@ -42,11 +47,13 @@ import java.util.concurrent.ConcurrentHashMap
  * 系统通知 + 提示音。
  *
  * 声音策略（对应 lead 冻结约定）：
- *  - once   → 响一遍（通知渠道声音自动响一次）。
+ *  - once   → 响一遍。
  *  - three  → 每 1.5 秒一遍，共 3 遍。
  *  - loop   → 每 1.5 秒一遍，直到用户点「知道了」/ 划掉通知 / 收到 PC 的 `alert.acked`（进程停止时也随之停止）。
  *
- * 通知渠道区分「有声音 / 静音」两个，声音开关关闭时走静音渠道，避免渠道声音残留。
+ * 提示音由本应用**自行播放**（闹钟音量流），不再依赖系统通知渠道的提示音：
+ * 即使通知权限未授予、通知渠道被静音或系统把通知静音，仍会响铃。
+ * 通知渠道本身保持静音，避免通知渠道声音与自播提示音叠响。
  */
 class NotifierImpl(context: Context) : Notifier, SyncAlertNotifier {
 
@@ -103,7 +110,7 @@ class NotifierImpl(context: Context) : Notifier, SyncAlertNotifier {
         val key = kindSoundKey(id)
         val soundEnabled = SettingsPrefs.isSoundEnabled(appContext)
 
-        val builder = NotificationCompat.Builder(appContext, channelId(soundEnabled))
+        val builder = NotificationCompat.Builder(appContext, CHANNEL_ALERTS)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(notification.title)
             .setContentText(notification.body)
@@ -111,9 +118,12 @@ class NotifierImpl(context: Context) : Notifier, SyncAlertNotifier {
             .setAutoCancel(true)
             .setContentIntent(contentPendingIntent())
             .setDeleteIntent(acknowledgePendingIntent(id))
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .addAction(0, "知道了", acknowledgePendingIntent(id))
 
-        manager.notify(id, builder.build())
+        postNotification(id, builder)
 
         if (soundEnabled) {
             startSound(key, id)
@@ -131,7 +141,7 @@ class NotifierImpl(context: Context) : Notifier, SyncAlertNotifier {
         val title = alert.title.takeIf { it.isNotBlank() } ?: defaultAlertTitle(alert.kind)
         val body = alert.detail.takeIf { it.isNotBlank() } ?: title
 
-        val builder = NotificationCompat.Builder(appContext, channelId(soundEnabled))
+        val builder = NotificationCompat.Builder(appContext, CHANNEL_ALERTS)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(title)
             .setContentText(body)
@@ -140,14 +150,39 @@ class NotifierImpl(context: Context) : Notifier, SyncAlertNotifier {
             .setContentIntent(contentPendingIntent())
             // 划掉通知 / 点「知道了」都视为本端确认（走 §4 ack，失败则入队补交）。
             .setDeleteIntent(acknowledgePendingIntent(id, alert.alertId))
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .addAction(0, "知道了", acknowledgePendingIntent(id, alert.alertId))
 
         activeAlertIds.add(alert.alertId)
-        manager.notify(id, builder.build())
+        postNotification(id, builder)
 
         if (soundEnabled) {
             startSound(key, id)
         }
+    }
+
+    /**
+     * PC 同步模式下任务完成（Finished）的提示：协议里的警报只含离线/失败/取消/恢复，
+     * 完成提醒在手机端按设备状态边沿（Printing/Preparing/Paused → Finished）由本地触发。
+     * 复用 alert 的通知/提示音链路：同一设备固定 alertId，重复完成只更新同一条通知。
+     */
+    override suspend fun showCompletion(device: DeviceDto) {
+        val name = device.displayName?.takeIf { it.isNotBlank() }
+            ?: device.host?.takeIf { it.isNotBlank() }
+            ?: device.id
+        val file = device.fileName?.takeIf { it.isNotBlank() }
+        val detail = if (file != null) "$name 已完成打印 · $file" else "$name 已完成打印"
+        showAlert(
+            AlertDto(
+                alertId = "completion:${device.id}",
+                deviceId = device.id,
+                kind = "Finished",
+                title = "打印完成",
+                detail = detail,
+            )
+        )
     }
 
     override fun stopAlert(alertId: String) {
@@ -181,7 +216,11 @@ class NotifierImpl(context: Context) : Notifier, SyncAlertNotifier {
     fun acknowledge(kind: NotificationKind) {
         val id = notificationId(kind)
         stopSound(kindSoundKey(id))
-        manager.cancel(id)
+        try {
+            manager.cancel(id)
+        } catch (_: SecurityException) {
+            // 忽略。
+        }
     }
 
     // ———————— 声音 ————————
@@ -190,42 +229,32 @@ class NotifierImpl(context: Context) : Notifier, SyncAlertNotifier {
         // 同一 key 再次触发时先停掉旧的循环，避免叠加。
         stopSound(key)
 
-        when (SettingsPrefs.soundRepeat(appContext)) {
-            SoundRepeatMode.Once -> Unit // 渠道声音已响一遍。
+        val mode = SettingsPrefs.soundRepeat(appContext)
+        if (mode == SoundRepeatMode.Once) {
+            playRingtone(key)
+            return
+        }
 
-            SoundRepeatMode.ThreeTimes -> {
-                val job = scope.launch {
-                    repeat(2) {
-                        delay(REPEAT_INTERVAL_MS)
-                        playRingtone(key)
-                    }
-                }
-                soundJobs[key] = job
-            }
+        // 通知权限缺失时，用户没有可点「知道了」的入口：无限循环降级为 3 遍，避免停不下来。
+        val notificationsEnabled = try {
+            manager.areNotificationsEnabled()
+        } catch (_: Exception) {
+            false
+        }
+        val loop = mode == SoundRepeatMode.Loop && notificationsEnabled
+        val totalPlays = if (loop) Int.MAX_VALUE else 3
 
-            SoundRepeatMode.Loop -> {
-                // 通知权限缺失时，系统通知不会显示，用户没有可点「知道了」的入口：
-                // 循环会停不下来，降级为 3 遍，避免无限响铃。
-                if (!manager.areNotificationsEnabled()) {
-                    val job = scope.launch {
-                        repeat(2) {
-                            delay(REPEAT_INTERVAL_MS)
-                            playRingtone(key)
-                        }
-                    }
-                    soundJobs[key] = job
-                    return
-                }
-
-                val job = scope.launch {
-                    while (true) {
-                        delay(REPEAT_INTERVAL_MS)
-                        playRingtone(key)
-                    }
-                }
-                soundJobs[key] = job
+        val job = scope.launch {
+            playRingtone(key)
+            var played = 1
+            while (isActive && played < totalPlays) {
+                delay(REPEAT_INTERVAL_MS)
+                if (!SettingsPrefs.isSoundEnabled(appContext)) break
+                playRingtone(key)
+                played++
             }
         }
+        soundJobs[key] = job
     }
 
     private fun stopSound(key: String) {
@@ -239,14 +268,32 @@ class NotifierImpl(context: Context) : Notifier, SyncAlertNotifier {
     }
 
     private fun playRingtone(key: String) {
-        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) ?: return
-        val ringtone = RingtoneManager.getRingtone(appContext, uri) ?: return
+        val uri = alarmUri() ?: return
+        val ringtone = try {
+            RingtoneManager.getRingtone(appContext, uri)
+        } catch (_: Exception) {
+            null
+        } ?: return
+        // 使用闹钟音量流：通知静音/静音模式下仍可听到提醒。
+        try {
+            ringtone.audioAttributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+        } catch (_: Exception) {
+            // 设置音频属性失败时退回默认属性仍尝试播放。
+        }
         try {
             activeRingtones.put(key, ringtone)?.stop()
         } catch (_: Exception) {
             // 忽略上一遍铃声的停止失败。
         }
-        ringtone.play()
+        acquirePlaybackWakeLock()
+        try {
+            ringtone.play()
+        } catch (_: Exception) {
+            return
+        }
         scope.launch {
             delay(5_000)
             if (activeRingtones[key] === ringtone) {
@@ -260,6 +307,36 @@ class NotifierImpl(context: Context) : Notifier, SyncAlertNotifier {
         }
     }
 
+    private fun alarmUri(): Uri? =
+        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+
+    /** 播放提示音期间短时持有 PARTIAL_WAKE_LOCK，避免锁屏/Doze 下 CPU 立刻休眠。 */
+    private fun acquirePlaybackWakeLock() {
+        try {
+            val pm = appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
+            val lock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PrintMonitor:sound")
+            lock.setReferenceCounted(false)
+            lock.acquire(6_000L)
+        } catch (_: Exception) {
+            // 获取唤醒锁失败不影响播放尝试。
+        }
+    }
+
+    /** 通知权限缺失时不调用 notify（避免 SecurityException），但应用自身提示音仍由 startSound 播放。 */
+    private fun postNotification(id: Int, builder: NotificationCompat.Builder) {
+        try {
+            if (manager.areNotificationsEnabled()) {
+                manager.notify(id, builder.build())
+            }
+        } catch (_: SecurityException) {
+            // 没有通知权限：跳过系统通知，提示音照常。
+        } catch (_: Exception) {
+            // 通知发送失败不影响提示音与监控主流程。
+        }
+    }
+
     // ———————— 渠道 ————————
 
     private fun createChannels() {
@@ -267,26 +344,17 @@ class NotifierImpl(context: Context) : Notifier, SyncAlertNotifier {
 
         val nm = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-        val soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-
-        val soundChannel = NotificationChannel(CHANNEL_SOUND, "打印监控通知", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "打印任务状态变化通知"
-            setSound(soundUri, null)
-            enableVibration(true)
-        }
-
-        val silentChannel = NotificationChannel(CHANNEL_SILENT, "打印监控通知（静音）", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "打印任务状态变化通知（静音）"
+        // 新渠道 v2：通知渠道保持静音，提示音由应用用闹钟音量流自行播放（见 playRingtone）。
+        // 旧渠道（带渠道提示音）删除，避免升级后渠道声音叠加。
+        val alertChannel = NotificationChannel(CHANNEL_ALERTS, "打印监控提醒", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "打印完成、失败、取消与设备离线提醒（提示音由应用播放）"
             setSound(null, null)
             enableVibration(false)
         }
-
-        nm.createNotificationChannel(soundChannel)
-        nm.createNotificationChannel(silentChannel)
+        nm.createNotificationChannel(alertChannel)
+        runCatching { nm.deleteNotificationChannel(CHANNEL_SOUND) }
+        runCatching { nm.deleteNotificationChannel(CHANNEL_SILENT) }
     }
-
-    private fun channelId(soundEnabled: Boolean): String =
-        if (soundEnabled) CHANNEL_SOUND else CHANNEL_SILENT
 
     private fun notificationId(kind: NotificationKind): Int = kind.ordinal + 1
 
@@ -335,6 +403,7 @@ class NotifierImpl(context: Context) : Notifier, SyncAlertNotifier {
     }
 
     private companion object {
+        const val CHANNEL_ALERTS = "print_monitor_alerts_v2"
         const val CHANNEL_SOUND = "print_monitor_notifications"
         const val CHANNEL_SILENT = "print_monitor_notifications_silent"
         const val ACTION_ACKNOWLEDGE = "com.printmonitor.monitor.ACTION_ACKNOWLEDGE"

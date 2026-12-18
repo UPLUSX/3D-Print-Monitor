@@ -1,0 +1,140 @@
+<!--
+  浅色主题调色板（Apple Human Interface Guidelines 的 Light 系统色）。
+  约定：
+    * 本文件只放 Color 与 SolidColorBrush，字体/字号/圆角/间距/排版样式在 DesignTokens.xaml；
+    * 与 Palette.Dark.xaml 的 key 必须一一对应——ThemeService 在运行时整本替换本字典，
+      视图里的 DynamicResource 引用随之重新求值，因此两个文件不能少 key 也不能多 key。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- ============ 表面与填充 ============ -->
+    <Color x:Key="ColorBackground">#FFF2F2F7</Color>
+    <Color x:Key="ColorCard">#FFFFFFFF</Color>
+    <Color x:Key="ColorSegmentSelected">#FFFFFFFF</Color>
+    <Color x:Key="ColorFillSecondary">#1F767680</Color>
+    <Color x:Key="ColorFillTertiary">#0F767680</Color>
+    <Color x:Key="ColorFillPressed">#2E767680</Color>
+    <Color x:Key="ColorSeparator">#FFE5E5EA</Color>
+    <Color x:Key="ColorCaptionBar">#FFF2F2F7</Color>
+    <Color x:Key="ColorCaptionText">#FF000000</Color>
+    <Color x:Key="ColorWindowBorder">#FFE5E5EA</Color>
+
+    <!-- ============ 文字 ============ -->
+    <Color x:Key="ColorTextPrimary">#FF000000</Color>
+    <Color x:Key="ColorTextSecondary">#993C3C43</Color>
+    <Color x:Key="ColorTextTertiary">#4D3C3C43</Color>
+
+    <!-- ============ 强调与语义色 ============ -->
+    <Color x:Key="ColorAccent">#FF007AFF</Color>
+    <Color x:Key="ColorAccentHover">#FF3395FF</Color>
+    <Color x:Key="ColorAccentPressed">#FF0059BE</Color>
+    <Color x:Key="ColorSuccess">#FF34C759</Color>
+    <Color x:Key="ColorWarning">#FFFF9500</Color>
+    <Color x:Key="ColorDanger">#FFFF3B30</Color>
+    <Color x:Key="ColorDangerHover">#FFFF6259</Color>
+    <Color x:Key="ColorDangerPressed">#FFD32B21</Color>
+    <Color x:Key="ColorPurple">#FFAF52DE</Color>
+    <Color x:Key="ColorNeutral">#FF8E8E93</Color>
+
+    <!-- 淡色底（12% 左右透明度），按钮 / 徽章 / 胶囊共用 -->
+    <Color x:Key="ColorAccentFill">#1F007AFF</Color>
+    <Color x:Key="ColorAccentFillHover">#33007AFF</Color>
+    <Color x:Key="ColorAccentFillPressed">#47007AFF</Color>
+    <Color x:Key="ColorSuccessFill">#1F34C759</Color>
+    <Color x:Key="ColorDangerFill">#1FFF3B30</Color>
+    <Color x:Key="ColorWarningFill">#1FFF9500</Color>
+    <Color x:Key="ColorNeutralFill">#1F8E8E93</Color>
+
+    <Color x:Key="ColorFocusRing">#4D007AFF</Color>
+    <Color x:Key="ColorTrackOff">#FFE9E9EB</Color>
+    <Color x:Key="ColorLogBackground">#1F767680</Color>
+    <Color x:Key="ColorLogText">#B33C3C43</Color>
+
+    <!-- ============ 设备状态（列表色点 / 进度条） ============ -->
+    <Color x:Key="ColorStateIdle">#FF8E8E93</Color>
+    <Color x:Key="ColorStatePreparing">#FF007AFF</Color>
+    <Color x:Key="ColorStatePrinting">#FF007AFF</Color>
+    <Color x:Key="ColorStatePaused">#FFFF9500</Color>
+    <Color x:Key="ColorStateFinished">#FF34C759</Color>
+    <Color x:Key="ColorStateFailed">#FFFF3B30</Color>
+    <Color x:Key="ColorStateCancelled">#FFFF9500</Color>
+    <Color x:Key="ColorStateOffline">#FF8E8E93</Color>
+    <Color x:Key="ColorStateUnknown">#FFC7C7CC</Color>
+
+    <!-- ============ 任务结果徽章 ============ -->
+    <Color x:Key="ColorOutcomeFinished">#FF34C759</Color>
+    <Color x:Key="ColorOutcomeFailed">#FFFF3B30</Color>
+    <Color x:Key="ColorOutcomeCancelled">#FFFF9500</Color>
+    <Color x:Key="ColorOutcomeInterrupted">#FF8E8E93</Color>
+    <Color x:Key="ColorOutcomeRunning">#FF007AFF</Color>
+    <Color x:Key="ColorOutcomeFinishedFill">#2E34C759</Color>
+    <Color x:Key="ColorOutcomeFailedFill">#2EFF3B30</Color>
+    <Color x:Key="ColorOutcomeCancelledFill">#2EFF9500</Color>
+    <Color x:Key="ColorOutcomeInterruptedFill">#2E8E8E93</Color>
+    <Color x:Key="ColorOutcomeRunningFill">#2E007AFF</Color>
+
+    <!-- ============ 画刷（视图只引用这一层） ============ -->
+    <SolidColorBrush x:Key="BrushBackground" Color="{StaticResource ColorBackground}" />
+    <SolidColorBrush x:Key="BrushCard" Color="{StaticResource ColorCard}" />
+    <SolidColorBrush x:Key="BrushSegmentSelected" Color="{StaticResource ColorSegmentSelected}" />
+    <SolidColorBrush x:Key="BrushFillSecondary" Color="{StaticResource ColorFillSecondary}" />
+    <SolidColorBrush x:Key="BrushFillTertiary" Color="{StaticResource ColorFillTertiary}" />
+    <SolidColorBrush x:Key="BrushFillPressed" Color="{StaticResource ColorFillPressed}" />
+    <SolidColorBrush x:Key="BrushSeparator" Color="{StaticResource ColorSeparator}" />
+    <SolidColorBrush x:Key="BrushCaptionBar" Color="{StaticResource ColorCaptionBar}" />
+    <SolidColorBrush x:Key="BrushCaptionText" Color="{StaticResource ColorCaptionText}" />
+    <SolidColorBrush x:Key="BrushWindowBorder" Color="{StaticResource ColorWindowBorder}" />
+
+    <SolidColorBrush x:Key="BrushTextPrimary" Color="{StaticResource ColorTextPrimary}" />
+    <SolidColorBrush x:Key="BrushTextSecondary" Color="{StaticResource ColorTextSecondary}" />
+    <SolidColorBrush x:Key="BrushTextTertiary" Color="{StaticResource ColorTextTertiary}" />
+
+    <SolidColorBrush x:Key="BrushAccent" Color="{StaticResource ColorAccent}" />
+    <SolidColorBrush x:Key="BrushAccentHover" Color="{StaticResource ColorAccentHover}" />
+    <SolidColorBrush x:Key="BrushAccentPressed" Color="{StaticResource ColorAccentPressed}" />
+    <SolidColorBrush x:Key="BrushSuccess" Color="{StaticResource ColorSuccess}" />
+    <SolidColorBrush x:Key="BrushWarning" Color="{StaticResource ColorWarning}" />
+    <SolidColorBrush x:Key="BrushDanger" Color="{StaticResource ColorDanger}" />
+    <SolidColorBrush x:Key="BrushDangerHover" Color="{StaticResource ColorDangerHover}" />
+    <SolidColorBrush x:Key="BrushDangerPressed" Color="{StaticResource ColorDangerPressed}" />
+    <SolidColorBrush x:Key="BrushPurple" Color="{StaticResource ColorPurple}" />
+    <SolidColorBrush x:Key="BrushNeutral" Color="{StaticResource ColorNeutral}" />
+
+    <SolidColorBrush x:Key="BrushAccentFill" Color="{StaticResource ColorAccentFill}" />
+    <SolidColorBrush x:Key="BrushAccentFillHover" Color="{StaticResource ColorAccentFillHover}" />
+    <SolidColorBrush x:Key="BrushAccentFillPressed" Color="{StaticResource ColorAccentFillPressed}" />
+    <SolidColorBrush x:Key="BrushSuccessFill" Color="{StaticResource ColorSuccessFill}" />
+    <SolidColorBrush x:Key="BrushDangerFill" Color="{StaticResource ColorDangerFill}" />
+    <SolidColorBrush x:Key="BrushWarningFill" Color="{StaticResource ColorWarningFill}" />
+    <SolidColorBrush x:Key="BrushNeutralFill" Color="{StaticResource ColorNeutralFill}" />
+
+    <SolidColorBrush x:Key="BrushFocusRing" Color="{StaticResource ColorFocusRing}" />
+    <SolidColorBrush x:Key="BrushTrackOff" Color="{StaticResource ColorTrackOff}" />
+    <SolidColorBrush x:Key="BrushLogBackground" Color="{StaticResource ColorLogBackground}" />
+    <SolidColorBrush x:Key="BrushLogText" Color="{StaticResource ColorLogText}" />
+
+    <SolidColorBrush x:Key="BrushStateIdle" Color="{StaticResource ColorStateIdle}" />
+    <SolidColorBrush x:Key="BrushStatePreparing" Color="{StaticResource ColorStatePreparing}" />
+    <SolidColorBrush x:Key="BrushStatePrinting" Color="{StaticResource ColorStatePrinting}" />
+    <SolidColorBrush x:Key="BrushStatePaused" Color="{StaticResource ColorStatePaused}" />
+    <SolidColorBrush x:Key="BrushStateFinished" Color="{StaticResource ColorStateFinished}" />
+    <SolidColorBrush x:Key="BrushStateFailed" Color="{StaticResource ColorStateFailed}" />
+    <SolidColorBrush x:Key="BrushStateCancelled" Color="{StaticResource ColorStateCancelled}" />
+    <SolidColorBrush x:Key="BrushStateOffline" Color="{StaticResource ColorStateOffline}" />
+    <SolidColorBrush x:Key="BrushStateUnknown" Color="{StaticResource ColorStateUnknown}" />
+
+    <SolidColorBrush x:Key="BrushOutcomeFinished" Color="{StaticResource ColorOutcomeFinished}" />
+    <SolidColorBrush x:Key="BrushOutcomeFailed" Color="{StaticResource ColorOutcomeFailed}" />
+    <SolidColorBrush x:Key="BrushOutcomeCancelled" Color="{StaticResource ColorOutcomeCancelled}" />
+    <SolidColorBrush x:Key="BrushOutcomeInterrupted" Color="{StaticResource ColorOutcomeInterrupted}" />
+    <SolidColorBrush x:Key="BrushOutcomeRunning" Color="{StaticResource ColorOutcomeRunning}" />
+    <SolidColorBrush x:Key="BrushOutcomeFinishedFill" Color="{StaticResource ColorOutcomeFinishedFill}" />
+    <SolidColorBrush x:Key="BrushOutcomeFailedFill" Color="{StaticResource ColorOutcomeFailedFill}" />
+    <SolidColorBrush x:Key="BrushOutcomeCancelledFill" Color="{StaticResource ColorOutcomeCancelledFill}" />
+    <SolidColorBrush x:Key="BrushOutcomeInterruptedFill" Color="{StaticResource ColorOutcomeInterruptedFill}" />
+    <SolidColorBrush x:Key="BrushOutcomeRunningFill" Color="{StaticResource ColorOutcomeRunningFill}" />
+
+    <SolidColorBrush x:Key="BrushWhite" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="BrushTransparent" Color="#00000000" />
+</ResourceDictionary>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 仅用于 XML 主题的窗口背景（Compose 内容由 PrintMonitorTheme 着色）。
+         与 ui/theme/Color.kt 中的浅色 surface 保持一致，避免冷启动时闪白/闪黑。 -->
+    <color name="window_background">#FFF8F9FF</color>
+</resources>

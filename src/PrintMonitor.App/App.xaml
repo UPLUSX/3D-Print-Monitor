@@ -1,0 +1,22 @@
+<Application x:Class="PrintMonitor.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:common="clr-namespace:PrintMonitor.App.Common"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- 调色板在最前：ThemeService 运行时整本替换这一本（浅色 / 深色）。 -->
+                <ResourceDictionary Source="Themes/Palette.Light.xaml" />
+                <ResourceDictionary Source="Themes/DesignTokens.xaml" />
+                <ResourceDictionary Source="Themes/Controls.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- 通用转换器：各窗口直接引用，不再各自声明 -->
+            <BooleanToVisibilityConverter x:Key="BoolToVis" />
+            <common:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVis" />
+            <common:IntEqualsToBooleanConverter x:Key="IntEquals" />
+            <common:StringNotEmptyToVisibilityConverter x:Key="StringNotEmptyToVis" />
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

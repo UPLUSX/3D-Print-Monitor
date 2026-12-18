@@ -1,0 +1,41 @@
+# ---------- Build outputs ----------
+bin/
+obj/
+build/
+.gradle/
+*.user
+*.suo
+*.userprefs
+*_wpftmp.csproj
+.vs/
+.idea/
+local.properties
+*.log
+*.tmp
+
+# ---------- Distribution binaries (published via GitHub Releases, not git) ----------
+dist/
+android/dist/
+
+# ---------- Private / local-only data (never publish) ----------
+# Personal task notes and memory
+.workbuddy/
+# Raw protocol captures from real printers (serial numbers, MACs, LAN IPs, access codes)
+probes/
+# Local runtime data if ever placed inside the workspace
+*.db
+*.sqlite
+
+# ---------- Signing material & credentials (NEVER commit) ----------
+*.pfx
+*.p12
+*.jks
+*.keystore
+*.bks
+*.dpapi
+keystore.properties
+signing.properties
+*.pem
+*.key
+*.token
+secrets/

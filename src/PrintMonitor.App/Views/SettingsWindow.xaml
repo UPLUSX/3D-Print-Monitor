@@ -1,0 +1,224 @@
+<Window x:Class="PrintMonitor.App.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="设置" Width="480" SizeToContent="Height" MaxHeight="720"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        Background="{DynamicResource BrushBackground}"
+        FontFamily="{DynamicResource FontUi}"
+        FontSize="{DynamicResource FontSizeBody}"
+        Foreground="{DynamicResource BrushTextPrimary}"
+        UseLayoutRounding="True">
+
+    <Window.Resources>
+        <Style x:Key="SettingRow" TargetType="Grid">
+            <Setter Property="Margin" Value="20,0" />
+            <Setter Property="MinHeight" Value="56" />
+        </Style>
+        <Style x:Key="SettingLabel" TargetType="TextBlock" BasedOn="{StaticResource RowTitle}" />
+        <Style x:Key="SettingHint" TargetType="TextBlock" BasedOn="{StaticResource RowSubtitle}">
+            <Setter Property="FontWeight" Value="Normal" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="20,16,20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- 内容可能超过一屏（新增「局域网同步」卡片后）：限制高度并滚动，关闭按钮固定底部。 -->
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="620">
+            <StackPanel Margin="0,0,6,0">
+
+                <!-- ============ 外观 ============ -->
+                <TextBlock Text="外观" Style="{StaticResource SectionCaption}" />
+                <Border Style="{StaticResource CardBorder}" Padding="0" Margin="0,0,0,16">
+                    <Grid Style="{StaticResource SettingRow}">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="主题" Style="{StaticResource SettingLabel}" />
+                            <TextBlock Text="跟随系统会自动使用 Windows 的浅色或深色" Style="{StaticResource SettingHint}"
+                                       Margin="0,4,0,0" />
+                        </StackPanel>
+                        <Border Background="{DynamicResource BrushFillSecondary}" CornerRadius="9" Padding="4"
+                                HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <!-- 480 宽窗口内行单元格只有约 394 DIP，比主窗口分段控件略收紧内边距才能与左侧提示并排 -->
+                                <RadioButton x:Name="LightThemeRadio" Content="浅色" Style="{StaticResource SegmentItem}"
+                                             Padding="10,0" GroupName="AppTheme" Checked="ThemeRadio_Checked" />
+                                <RadioButton x:Name="DarkThemeRadio" Content="深色" Style="{StaticResource SegmentItem}"
+                                             Padding="10,0" GroupName="AppTheme" Checked="ThemeRadio_Checked" />
+                                <RadioButton x:Name="SystemThemeRadio" Content="跟随系统" Style="{StaticResource SegmentItem}"
+                                             Padding="10,0" GroupName="AppTheme" Checked="ThemeRadio_Checked" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- ============ 提醒 ============ -->
+                <TextBlock Text="提醒" Style="{StaticResource SectionCaption}" />
+                <Border Style="{StaticResource CardBorder}" Padding="0" Margin="0,0,0,16">
+                    <StackPanel>
+                        <Grid Style="{StaticResource SettingRow}">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="提示音" Style="{StaticResource SettingLabel}" />
+                                <TextBlock Text="完成、失败、取消时播放提示音" Style="{StaticResource SettingHint}"
+                                           Margin="0,4,0,0" />
+                            </StackPanel>
+                            <ToggleButton x:Name="SoundCheckBox" Style="{StaticResource ToggleSwitch}"
+                                          HorizontalAlignment="Right"
+                                          Checked="SoundCheckBox_Changed" Unchecked="SoundCheckBox_Changed" />
+                        </Grid>
+
+                        <Border Style="{StaticResource Hairline}" Margin="20,0" Height="0.5" />
+
+                        <!-- 提示音循环次数：1 次 / 3 次 / 无限循环；提示音关闭时整行置灰 -->
+                        <Grid Style="{StaticResource SettingRow}">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="循环次数" Style="{StaticResource SettingLabel}" />
+                                <TextBlock Text="提示音播放 1 次、3 次或无限循环" Style="{StaticResource SettingHint}"
+                                           Margin="0,4,0,0" />
+                            </StackPanel>
+                            <Border x:Name="SoundRepeatPanel" Background="{DynamicResource BrushFillSecondary}" CornerRadius="9"
+                                    Padding="4" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="SoundOnceRadio" Content="1 次" Style="{StaticResource SegmentItem}"
+                                                 Padding="10,0" GroupName="SoundRepeat" Checked="SoundRepeatRadio_Checked" />
+                                    <RadioButton x:Name="SoundThreeRadio" Content="3 次" Style="{StaticResource SegmentItem}"
+                                                 Padding="10,0" GroupName="SoundRepeat" Checked="SoundRepeatRadio_Checked" />
+                                    <RadioButton x:Name="SoundLoopRadio" Content="无限循环" Style="{StaticResource SegmentItem}"
+                                                 Padding="10,0" GroupName="SoundRepeat" Checked="SoundRepeatRadio_Checked" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <Border Style="{StaticResource Hairline}" Margin="20,0" Height="0.5" />
+
+                        <Grid Style="{StaticResource SettingRow}">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="测试提醒" Style="{StaticResource SettingLabel}" />
+                                <TextBlock Text="发一条完成提醒，检查弹窗与提示音" Style="{StaticResource SettingHint}"
+                                           Margin="0,4,0,0" />
+                            </StackPanel>
+                            <Button x:Name="TestButton" Content="发送" Style="{StaticResource TintedButton}"
+                                    Height="28" Padding="12,0" FontSize="{DynamicResource FontSizeAux}"
+                                    HorizontalAlignment="Right" Click="TestButton_Click" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- ============ 启动 ============ -->
+                <TextBlock Text="启动" Style="{StaticResource SectionCaption}" />
+                <Border Style="{StaticResource CardBorder}" Padding="0" Margin="0,0,0,16">
+                    <Grid Style="{StaticResource SettingRow}">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="开机自动启动" Style="{StaticResource SettingLabel}" />
+                            <TextBlock Text="登录 Windows 后在托盘里后台运行" Style="{StaticResource SettingHint}"
+                                       Margin="0,4,0,0" />
+                        </StackPanel>
+                        <ToggleButton x:Name="StartupCheckBox" Style="{StaticResource ToggleSwitch}"
+                                      HorizontalAlignment="Right"
+                                      Checked="StartupCheckBox_Changed" Unchecked="StartupCheckBox_Changed" />
+                    </Grid>
+                </Border>
+
+                <!-- ============ 局域网同步（默认关闭） ============ -->
+                <StackPanel x:Name="SyncSection">
+                    <TextBlock Text="局域网同步" Style="{StaticResource SectionCaption}" />
+                    <Border Style="{StaticResource CardBorder}" Padding="0" Margin="0,0,0,16">
+                        <StackPanel>
+                            <Grid Style="{StaticResource SettingRow}">
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,100,0">
+                                    <TextBlock Text="开启局域网同步" Style="{StaticResource SettingLabel}" />
+                                    <TextBlock Text="允许已配对的安卓设备在局域网内获取设备、状态、访问码与警报（默认关闭）"
+                                               Style="{StaticResource SettingHint}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleButton x:Name="SyncCheckBox" Style="{StaticResource ToggleSwitch}"
+                                              HorizontalAlignment="Right" VerticalAlignment="Center"
+                                              Checked="SyncCheckBox_Changed" Unchecked="SyncCheckBox_Changed" />
+                            </Grid>
+
+                            <Border Style="{StaticResource Hairline}" Margin="20,0" Height="0.5" />
+
+                            <Grid Style="{StaticResource SettingRow}">
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="端口" Style="{StaticResource SettingLabel}" />
+                                    <TextBlock Text="默认 8765；修改后自动重启监听" Style="{StaticResource SettingHint}"
+                                               Margin="0,4,0,0" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <TextBox x:Name="PortBox" Width="72" Height="30" MaxLength="5"
+                                             FontSize="{DynamicResource FontSizeAux}" Padding="8,0"
+                                             VerticalContentAlignment="Center" HorizontalContentAlignment="Center" />
+                                    <Button x:Name="ApplyPortButton" Content="应用" Style="{StaticResource TintedButton}"
+                                            Height="28" Padding="12,0" Margin="8,0,0,0"
+                                            FontSize="{DynamicResource FontSizeAux}" Click="ApplyPortButton_Click" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Border Style="{StaticResource Hairline}" Margin="20,0" Height="0.5" />
+
+                            <!-- 已配对设备：列表 + 撤销（最小化实现；撤销后该设备令牌立即失效、在线推送断开） -->
+                            <Grid Style="{StaticResource SettingRow}" MinHeight="44">
+                                <TextBlock x:Name="PairedTitleText" Text="已配对设备" Style="{StaticResource SettingLabel}"
+                                           VerticalAlignment="Center" />
+                                <TextBlock x:Name="PairedEmptyText" Text="尚未配对任何设备" Style="{StaticResource SettingHint}"
+                                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+                            <ItemsControl x:Name="PairedList" Margin="0,0,0,6">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="20,0,20,8" MinHeight="44">
+                                            <StackPanel VerticalAlignment="Center" Margin="0,0,80,0">
+                                                <TextBlock Text="{Binding Name}" Style="{StaticResource SettingLabel}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Detail}" Style="{StaticResource SettingHint}"
+                                                           Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <Button Content="撤销" Tag="{Binding DeviceId}" Style="{StaticResource TintedButton}"
+                                                    Height="28" Padding="12,0" FontSize="{DynamicResource FontSizeAux}"
+                                                    HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                    Click="RevokeButton_Click" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- ============ 关于 ============ -->
+                <TextBlock Text="关于" Style="{StaticResource SectionCaption}" />
+                <Border Style="{StaticResource CardBorder}" Padding="0">
+                    <StackPanel>
+                        <Grid Style="{StaticResource SettingRow}">
+                            <TextBlock Text="版本" Style="{StaticResource SettingLabel}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="VersionText" Text="—" Style="{StaticResource RowSubtitle}"
+                                       FontWeight="Normal" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        </Grid>
+
+                        <Border Style="{StaticResource Hairline}" Margin="20,0" Height="0.5" />
+
+                        <Grid Style="{StaticResource SettingRow}" MinHeight="64">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="数据目录" Style="{StaticResource SettingLabel}" />
+                                <TextBox x:Name="DataPathBox" Margin="0,8,0,0" Height="30"
+                                         FontSize="{DynamicResource FontSizeAux}"
+                                         IsReadOnly="True" Padding="10,0" HorizontalAlignment="Stretch" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 底部说明：开机自启 / 局域网同步状态等动态提示都写在这里 -->
+                <TextBlock x:Name="HintText" Margin="4,16,4,0" FontSize="{DynamicResource FontSizeFootnote}"
+                           Foreground="{DynamicResource BrushTextSecondary}" TextWrapping="Wrap" LineHeight="17"
+                           Text="开机自启通过注册表 HKCU\Software\Microsoft\Windows\CurrentVersion\Run 实现。" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <Button Grid.Row="1" Content="关闭" Style="{StaticResource PrimaryButton}" Width="96" Height="34"
+                HorizontalAlignment="Right" Margin="0,16,0,0" IsCancel="True"
+                Click="CloseButton_Click" />
+    </Grid>
+</Window>

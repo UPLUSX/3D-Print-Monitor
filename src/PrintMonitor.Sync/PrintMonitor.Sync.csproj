@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>PrintMonitor.Sync</RootNamespace>
+    <!-- 令牌表用 DPAPI 加密，只在 Windows 桌面端运行；本项目仅被 PrintMonitor.App 引用。 -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Kestrel + WebSocket：不用 HttpListener，是因为普通用户进程监听非 localhost 前缀需要 URL ACL / 管理员权限。 -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PrintMonitor.Contracts\PrintMonitor.Contracts.csproj" />
+    <ProjectReference Include="..\PrintMonitor.Storage\PrintMonitor.Storage.csproj" />
+  </ItemGroup>
+
+</Project>

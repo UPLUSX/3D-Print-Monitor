@@ -1,0 +1,165 @@
+<Window x:Class="PrintMonitor.App.Views.AddDeviceDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:common="clr-namespace:PrintMonitor.App.Common"
+        Title="扫描并添加设备" Height="640" Width="1000" MinHeight="520" MinWidth="900"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BrushBackground}"
+        FontFamily="{DynamicResource FontUi}"
+        FontSize="{DynamicResource FontSizeBody}"
+        Foreground="{DynamicResource BrushTextPrimary}"
+        UseLayoutRounding="True">
+
+    <Grid Margin="20,16,20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="16" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- 说明 + 操作 -->
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="扫描并添加设备" Style="{StaticResource SectionTitle}" />
+            <TextBlock Margin="0,4,0,0" Style="{StaticResource FootnoteText}"
+                       Text="扫描局域网里的 3D 打印机，勾选要加入或更新的设备。已添加的设备勾选后会更新 IP、型号和访问码。" />
+
+            <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                <Button x:Name="ScanButton" Content="开始扫描" Style="{StaticResource PrimaryButton}"
+                        Click="ScanButton_Click" />
+                <Button x:Name="SelectAllButton" Content="全选" Style="{StaticResource TintedButton}"
+                        Height="32" Padding="14,0" Margin="8,0,0,0" IsEnabled="False"
+                        Click="SelectAllButton_Click" />
+                <Button x:Name="ClearAllButton" Content="取消全选" Style="{StaticResource TintedButton}"
+                        Height="32" Padding="14,0" Margin="8,0,0,0" IsEnabled="False"
+                        Click="ClearAllButton_Click" />
+                <TextBlock x:Name="StatusText" Margin="16,0,0,0" VerticalAlignment="Center"
+                           Style="{StaticResource RowSubtitle}" Text="尚未扫描。" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- 发现的设备列表 -->
+        <Border Grid.Row="2" Style="{StaticResource CardBorder}" Padding="0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="20,12,24,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="24" />
+                        <ColumnDefinition Width="170" />
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="170" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="84" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="1" Text="IP / 来源" Style="{StaticResource SectionCaption}" Margin="0" />
+                    <TextBlock Grid.Column="2" Text="序列号" Style="{StaticResource SectionCaption}" Margin="0" />
+                    <TextBlock Grid.Column="3" Text="MAC" Style="{StaticResource SectionCaption}" Margin="0" />
+                    <TextBlock Grid.Column="4" Text="访问码" Style="{StaticResource SectionCaption}" Margin="0" />
+                    <TextBlock Grid.Column="5" Text="状态" Style="{StaticResource SectionCaption}" Margin="0" />
+                </Grid>
+
+                <Border Grid.Row="0" Height="0.5" VerticalAlignment="Bottom" Background="{DynamicResource BrushSeparator}" />
+
+                <ListBox x:Name="DeviceList" Grid.Row="1"
+                         ItemContainerStyle="{StaticResource DeviceListItem}" Padding="0,0,0,8">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid MinHeight="64" Margin="20,4,24,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="24" />
+                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="150" />
+                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="84" />
+                                </Grid.ColumnDefinitions>
+
+                                <CheckBox Grid.Column="0" VerticalAlignment="Center"
+                                          AutomationProperties.Name="选择该设备"
+                                          IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                          IsEnabled="{Binding CanSelect}" />
+
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock Text="{Binding Ip}" Style="{StaticResource RowTitle}" />
+                                    <TextBlock Style="{StaticResource RowSubtitle}" Margin="0,4,0,0">
+                                        <Run Text="{Binding BrandModel, Mode=OneWay}" />
+                                        <Run Text=" · " />
+                                        <Run Text="{Binding SourceText, Mode=OneWay}" />
+                                    </TextBlock>
+                                </StackPanel>
+
+                                <TextBlock Grid.Column="2" Text="{Binding Serial}" Style="{StaticResource RowSubtitle}"
+                                           VerticalAlignment="Center" Margin="0,0,12,0" />
+
+                                <TextBlock Grid.Column="3" Text="{Binding Mac}" Style="{StaticResource RowSubtitle}"
+                                           VerticalAlignment="Center" Margin="0,0,12,0" />
+
+                                <Grid Grid.Column="4" Margin="0,0,12,0" VerticalAlignment="Center">
+                                    <!-- 拓竹：需要访问码 -->
+                                    <StackPanel Visibility="{Binding NeedsCredential, Converter={StaticResource BoolToVis}}">
+                                        <PasswordBox Height="32" FontSize="{DynamicResource FontSizeAux}" MaxLength="32"
+                                                     common:PasswordBoxHelper.BoundPassword="{Binding AccessCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                        <TextBlock Text="{Binding AutoCodeHint}" FontSize="{DynamicResource FontSizeFootnote}"
+                                                   Foreground="{DynamicResource BrushTextSecondary}" Margin="2,4,0,0"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <!-- 创想 / 快造：不需要凭证 -->
+                                    <TextBlock Text="无需凭证" Style="{StaticResource RowSubtitle}"
+                                               Visibility="{Binding NeedsCredential, Converter={StaticResource InverseBoolToVis}}" />
+                                </Grid>
+
+                                <Border Grid.Column="5" CornerRadius="{DynamicResource RadiusBadge}" Padding="10,3"
+                                        VerticalAlignment="Center" HorizontalAlignment="Left">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{DynamicResource BrushNeutralFill}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AlreadyAdded}" Value="True">
+                                                    <Setter Property="Background" Value="{DynamicResource BrushSuccessFill}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="{Binding AddedText}" FontSize="{DynamicResource FontSizeFootnote}"
+                                               FontWeight="SemiBold">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource BrushNeutral}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding AlreadyAdded}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource BrushSuccess}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <TextBlock x:Name="EmptyText" Grid.Row="1" Text="点「开始扫描」查找设备。"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Style="{StaticResource FootnoteText}" FontSize="{DynamicResource FontSizeBody}" />
+            </Grid>
+        </Border>
+
+        <!-- 底部 -->
+        <Grid Grid.Row="3" Margin="0,16,0,0">
+            <TextBlock x:Name="ErrorText" Foreground="{DynamicResource BrushDanger}"
+                       FontSize="{DynamicResource FontSizeAux}" VerticalAlignment="Center"
+                       TextWrapping="Wrap" MaxWidth="520" HorizontalAlignment="Left" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="取消" Style="{StaticResource GhostButton}" Width="90" Margin="0,0,8,0"
+                        IsCancel="True" Click="CancelButton_Click" />
+                <Button x:Name="ConfirmButton" Content="添加 / 更新所选设备" Style="{StaticResource PrimaryButton}"
+                        Padding="20,0" IsDefault="True" IsEnabled="False" Click="ConfirmButton_Click" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

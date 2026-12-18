@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Product>3D 打印监控</Product>
+    <AssemblyTitle>3D 打印监控</AssemblyTitle>
+    <Company>PrintMonitor</Company>
+    <Copyright>Copyright © 2026 PrintMonitor</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Remove="Assets\app.ico" />
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Hardcodet.NotifyIcon.Wpf" Version="2.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PrintMonitor.Contracts\PrintMonitor.Contracts.csproj" />
+    <ProjectReference Include="..\PrintMonitor.Storage\PrintMonitor.Storage.csproj" />
+    <ProjectReference Include="..\PrintMonitor.Monitoring\PrintMonitor.Monitoring.csproj" />
+    <ProjectReference Include="..\PrintMonitor.Adapters\PrintMonitor.Adapters.csproj" />
+    <ProjectReference Include="..\PrintMonitor.Discovery\PrintMonitor.Discovery.csproj" />
+    <ProjectReference Include="..\PrintMonitor.Sync\PrintMonitor.Sync.csproj" />
+  </ItemGroup>
+
+</Project>
